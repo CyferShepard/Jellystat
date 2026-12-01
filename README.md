@@ -1,32 +1,30 @@
-<p align="center">
+**WatchStats** is a free and open source statistics app for Jellyfin and Emby, built as a fork of [Jellystat](https://github.com/CyferShepard/Jellystat).
 
-**Jellystat** is a free and open source Statistics App for Jellyfin! (This project is still in development - expect some weirdness)
+## About this fork
 
-## PROJECT UPDATE
+Upstream Jellystat has gone months without updates and its UI was showing its age. WatchStats keeps Jellystat's proven backend (same API, database and migrations, so an existing Jellystat database works as-is) and replaces the whole web UI:
 
-> Hi Everyone. Just wanted to give an update. A lot of bugs and issues keep pilling up, and since it was one of the first projects i made using Node.js there was alot that i learnt which could have been done better.</br></br>
-> I'v decided to rebuild Jellystat from the ground up, using a more modern architecture. This means new backend language, new frontend and possibly a new database provider, i may stick to Postgres but i also want to see if maybe theres something better. </br></br>
-> For now, what this means is , for a while, the project is not going to be updated. I will probably push a few fixes for any major bugs that are easily reproduced.
+- Rewritten from scratch in **React + TypeScript + Vite + Tailwind CSS**, replacing the mixed Bootstrap/MUI frontend
+- Modern dashboard layout with a collapsible sidebar and a mobile-friendly drawer
+- **Dark and light themes** (or follow the system)
+- Live sessions with real-time progress, transcode details and ETA
+- Server-paginated activity history with search, filters, grouped plays, bulk delete, stream details and IP geolocation
+- New statistics page with KPIs, per-library trends, weekday/hour breakdowns and chart/table views
+- Settings reorganised into tabs (General, Tasks, Activity Monitor, Libraries, Backups, API Keys, Logs) with live task progress
+- Translations: English, **Português (Brasil)**, Español, Français, Deutsch, Italiano, Català, Polski and 简体中文
 
-## Current Features
+Next on the roadmap is the backend: performance, validation and security improvements.
 
-- Session Monitoring and logging
-- Statistics for all Libraries and Users
-- Watch History
-- User Overview and activity
-- Watch statisitcs
-- Backup and restore Data
+## Features
+
+- Session monitoring and logging
+- Statistics for all libraries and users
+- Watch history and activity timeline
+- User overview and activity
+- Watch statistics and trends
+- Backup and restore data
 - Auto sync library items
-- Jellyfin Statistics Plugin Integration
-
-## Required Development
-
-- Responsive UI
-- Code Optimizations
-- Security Testing
-- More Validations and Error Handling
-- Multi-Server support
-- More to come
+- Jellyfin Playback Reporting plugin integration
 
 ## Environmental Variables
 
@@ -58,18 +56,30 @@
 
 - Clone the project from git
 - Set your env variables before starting the server (Variable names as per [Environmental Variables](#environmental-variables) above).
-- Run `npm install` to install necessary packages
-- Run `npm run build` to build local files ready to run
-- Run `npm run start-server` to only run the backend nodejs server
-- Run `npm run start-client` to only run the frontend React UI
-- Run `npm run start-app` to run both backend and frontend at the same time
+- Run `npm install` to install necessary packages (this also installs the web UI dependencies in `web/`)
+- Run `npm run build` to build the web UI into `dist/`, which the backend serves
+- Run `npm run start-server` to only run the backend nodejs server (port 3000)
+- Run `npm run start-client` to only run the web UI dev server (port 3001, proxies API calls to port 3000; set `WS_BACKEND` to point it elsewhere)
+- Run `npm run start-dev` to run both backend and web UI with hot reload
+- Run `npm run lint` / `npm run typecheck` to check the web UI
 
-When contributing please ensure to log a pull request on the `unstable` branch
+The web UI lives in [`web/`](web) (React + TypeScript + Vite + Tailwind). See [`web/CONVENTIONS.md`](web/CONVENTIONS.md) before contributing to it.
 
-### Launching Jellystat using Docker
+### Running with Docker
 
-Check out our dockerhub to run Jellystat:
-https://hub.docker.com/r/cyfershepard/jellystat
+Build the image from this repository and use it in place of the Jellystat image in your compose file (the database and environment variables are the same):
+
+```bash
+docker build -t watchstats:local .
+```
+
+```yaml
+services:
+  jellystat:
+    image: watchstats:local
+```
+
+Migrating from Jellystat needs no data migration: point WatchStats at the same Postgres database and backup volume.
 
 ### Environment variables from files (Docker secrets)
 
@@ -87,16 +97,20 @@ Will set the environment variable `MYVAR` based on the contents of the `/run/sec
 
 ## Screenshots
 
-<img src="./screenshots/Home.PNG">
-<img src="./screenshots/Users.PNG">
-<img src="./screenshots/Activity.PNG">
-<img src="./screenshots/Libraries.PNG">
-<img src="./screenshots/settings.PNG">
+<img src="./screenshots/home.png" alt="Home">
+<img src="./screenshots/activity.png" alt="Activity">
+<img src="./screenshots/statistics.png" alt="Statistics">
+<img src="./screenshots/statistics-light.png" alt="Statistics (light theme)">
+<img src="./screenshots/user.png" alt="User details">
+<img src="./screenshots/settings.png" alt="Settings">
+<img src="./screenshots/home-mobile.png" alt="Home on mobile" width="320">
+
+_Screenshots use sample data._
 
 ## Support
 
-- Bug reports and feature requests can be submitted via [GitHub Issues](https://github.com/CyferShepard/Jellystat/issues).
-- Join us in our [Discord](https://discord.gg/9SMBj2RyEe)
+- Bug reports and feature requests: [GitHub Issues](https://github.com/Thiteago/WatchStats/issues)
+- Original project: [Jellystat](https://github.com/CyferShepard/Jellystat)
 
 ## API Documentation
 

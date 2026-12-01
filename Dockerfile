@@ -1,19 +1,18 @@
-# Stage 1: Build the application
+# Stage 1: install dependencies and build the web UI
 FROM node:26-bookworm-slim AS builder
 
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm cache clean --force
-RUN npm install
+COPY web/package*.json ./web/
+RUN npm ci --ignore-scripts && npm --prefix web ci
 
 COPY ./ ./
-COPY entry.sh ./
 
-# Build the application
-RUN npm run build
+# Build the web UI into /app/dist, then drop dev-only backend dependencies
+RUN npm run build && npm prune --omit=dev --ignore-scripts
 
-# Stage 2: Create the production image
+# Stage 2: production image (backend + built UI only)
 FROM node:26-bookworm-slim
 
 RUN apt-get update && \
@@ -25,7 +24,10 @@ RUN apt-get update && \
 
 WORKDIR /app
 
-COPY --from=builder /app .
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/backend ./backend
+COPY --from=builder /app/dist ./dist
 COPY --chmod=755 entry.sh /entry.sh
 
 HEALTHCHECK --interval=30s \
