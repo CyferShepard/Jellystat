@@ -27,6 +27,9 @@ function convertBitrate(bitrate) {
 }
 
 function getVideoResolution(videoHeight) {
+  if (videoHeight == null || videoHeight <= 0) {
+    return "";
+  }
   let videoResolution = "";
   if (videoHeight > 2160) {
     videoResolution = "8K";
@@ -55,13 +58,23 @@ function Sessions() {
       if (typeof data === "object" && Array.isArray(data)) {
         let toSet = data.filter((row) => row.NowPlayingItem !== undefined);
         toSet.forEach((s) => {
-          handleLiveTV(s);
-          s.NowPlayingItem.ContainerStream = getContainerStream(s);
-          s.NowPlayingItem.VideoStream = getVideoStream(s);
-          s.NowPlayingItem.VideoBitrateStream = getVideoBitrateStream(s);
-          s.NowPlayingItem.AudioStream = getAudioStream(s);
-          s.NowPlayingItem.AudioBitrateStream = getAudioBitrateStream(s);
-          s.NowPlayingItem.SubtitleStream = getSubtitleStream(s);
+          try {
+            handleLiveTV(s);
+            s.NowPlayingItem.ContainerStream = getContainerStream(s);
+            s.NowPlayingItem.VideoStream = getVideoStream(s);
+            s.NowPlayingItem.VideoBitrateStream = getVideoBitrateStream(s);
+            s.NowPlayingItem.AudioStream = getAudioStream(s);
+            s.NowPlayingItem.AudioBitrateStream = getAudioBitrateStream(s);
+            s.NowPlayingItem.SubtitleStream = getSubtitleStream(s);
+          } catch (error) {
+            console.error("Failed to process session metadata:", error);
+            s.NowPlayingItem.ContainerStream = s.NowPlayingItem.ContainerStream ?? "";
+            s.NowPlayingItem.VideoStream = s.NowPlayingItem.VideoStream ?? "";
+            s.NowPlayingItem.VideoBitrateStream = s.NowPlayingItem.VideoBitrateStream ?? "";
+            s.NowPlayingItem.AudioStream = s.NowPlayingItem.AudioStream ?? "";
+            s.NowPlayingItem.AudioBitrateStream = s.NowPlayingItem.AudioBitrateStream ?? "";
+            s.NowPlayingItem.SubtitleStream = s.NowPlayingItem.SubtitleStream ?? "";
+          }
         });
         setData(toSet);
       }
@@ -81,7 +94,9 @@ function Sessions() {
 
   const getContainerStream = (row) => {
     let transcodeContainer = "";
-    if (row.TranscodingInfo) transcodeContainer = ` -> ${row.TranscodingInfo.Container.toUpperCase()}`;
+    if (row.TranscodingInfo?.Container) {
+      transcodeContainer = ` -> ${row.TranscodingInfo.Container.toUpperCase()}`;
+    }
 
     let NowPlayingItemContainer = "";
     if (row.NowPlayingItem.Container == undefined) {
@@ -95,29 +110,34 @@ function Sessions() {
   };
 
   const getVideoStream = (row) => {
-    let videoStream = row.NowPlayingItem.MediaStreams.find((stream) => stream.Type === "Video");
+    let videoStream = row.NowPlayingItem.MediaStreams?.find((stream) => stream.Type === "Video");
 
     if (videoStream === undefined) {
       return "";
     }
 
     let transcodeType = i18next.t("SESSIONS.DIRECT_PLAY");
-    let transcodeVideoCodec = "";
-    let transcodeVideoResolution = "";
+    let transcodeVideoDetails = "";
     if (row.TranscodingInfo && !row.TranscodingInfo.IsVideoDirect) {
       transcodeType = i18next.t("SESSIONS.TRANSCODE");
-      transcodeVideoResolution = getVideoResolution(row.TranscodingInfo.Height);
-      transcodeVideoCodec = ` -> ${row.TranscodingInfo.VideoCodec.toUpperCase()}-${transcodeVideoResolution}`;
+      const transcodeVideoResolution = getVideoResolution(row.TranscodingInfo.Height);
+      const transcodeCodec = row.TranscodingInfo.VideoCodec?.toUpperCase() ?? "";
+      transcodeVideoDetails = [transcodeCodec, transcodeVideoResolution].filter(Boolean).join("-");
     }
 
-    const originalVideoCodec = videoStream.Codec.toUpperCase();
-    let videoResolution = getVideoResolution(videoStream.Height);
+    const originalVideoCodec = videoStream.Codec?.toUpperCase() ?? "";
+    const videoResolution = getVideoResolution(videoStream.Height);
+    const originalVideoDetails = [originalVideoCodec, videoResolution].filter(Boolean).join("-");
 
-    return `${transcodeType} (${originalVideoCodec}-${videoResolution}${transcodeVideoCodec})`;
+    if (originalVideoDetails && transcodeVideoDetails) {
+      return `${transcodeType} (${originalVideoDetails} -> ${transcodeVideoDetails})`;
+    }
+    const streamDetails = originalVideoDetails || transcodeVideoDetails;
+    return streamDetails ? `${transcodeType} (${streamDetails})` : transcodeType;
   };
 
   const getVideoBitrateStream = (row) => {
-    let videoStream = row.NowPlayingItem.MediaStreams.find((stream) => stream.Type === "Video");
+    let videoStream = row.NowPlayingItem.MediaStreams?.find((stream) => stream.Type === "Video");
     if (videoStream === undefined) {
       return "";
     }
@@ -141,29 +161,30 @@ function Sessions() {
 
   const getAudioStream = (row) => {
     let mediaTypeAudio = row.NowPlayingItem.Type === "Audio";
-    let streamIndex = row.PlayState.AudioStreamIndex;
+    let streamIndex = row.PlayState?.AudioStreamIndex;
     if ((streamIndex === undefined || streamIndex === -1) && !mediaTypeAudio) {
       return "";
     }
 
     let transcodeType = i18next.t("SESSIONS.DIRECT_PLAY");
     let transcodeCodec = "";
-    if (row.TranscodingInfo && !row.TranscodingInfo.IsAudioDirect) {
+    if (row.TranscodingInfo && !row.TranscodingInfo.IsAudioDirect && row.TranscodingInfo.AudioCodec) {
       transcodeType = i18next.t("SESSIONS.TRANSCODE");
       transcodeCodec = ` -> ${row.TranscodingInfo.AudioCodec.toUpperCase()}-${row.TranscodingInfo.AudioChannels}Ch`;
     }
 
     let originalCodec = "";
     if (mediaTypeAudio) {
-      originalCodec = `${row.NowPlayingItem.Container.toUpperCase()}`;
+      originalCodec = `${row.NowPlayingItem.Container?.toUpperCase() ?? ""}`;
     } else if (
       row.NowPlayingItem.MediaStreams &&
       row.NowPlayingItem.MediaStreams.length &&
       streamIndex < row.NowPlayingItem.MediaStreams.length
     ) {
-      originalCodec = `${row.NowPlayingItem.MediaStreams[streamIndex].Codec.toUpperCase()}-${
-        row.NowPlayingItem.MediaStreams[streamIndex].Channels
-      }Ch`;
+      const audioStream = row.NowPlayingItem.MediaStreams[streamIndex];
+      if (audioStream?.Codec) {
+        originalCodec = `${audioStream.Codec.toUpperCase()}-${audioStream.Channels}Ch`;
+      }
     }
 
     return originalCodec != "" ? `${transcodeType} (${originalCodec}${transcodeCodec})` : `${transcodeType}`;
