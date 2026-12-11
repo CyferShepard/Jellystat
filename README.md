@@ -2,16 +2,11 @@
 
 **Jellystat** is a free and open source Statistics App for Jellyfin! (This project is still in development - expect some weirdness)
 
-## PROJECT UPDATE
+## V2 Has been released
+# Jellystat v2 🎉
 
-> Hi Everyone. Just wanted to give an update. A lot of bugs and issues keep pilling up, and since it was one of the first projects i made using Node.js there was alot that i learnt which could have been done better.</br></br>
-> I'v decided to rebuild Jellystat from the ground up, using a more modern architecture. This means new backend language, new frontend and possibly a new database provider, i may stick to Postgres but i also want to see if maybe theres something better. </br></br>
-> For now, what this means is , for a while, the project is not going to be updated. I will probably push a few fixes for any major bugs that are easily reproduced.
-
-
-## PROJECT UPDATE #2
-
-> Hi Everyone. Jellystat V2 is nearing release, im in the final stages of polishing up the app, expect the release to be on Friday 11 December 2026. I will be archiving this repo as V2 has been migrated to a dedicated Org name/repo. This is to help keep everything organized and prevent any issue with the new build going out and overwriting V1 which it should not. V2 is a completely new image with its own set of container variables, V1 migration is also ready and all you will need is your v1 backup. For any questions please feel free to ask over on our discord. This readme will be updated on the day of the release with the new location of Jellystat V2.
+**A ground-up rewrite of Jellystat.** A new .NET 10 backend, a new Next.js interface, and a lot of features that v1 never had.
+You can head over to [Jellystat/Jellystat](https://github.com/JellyStat/Jellystat), the new home for Jellystat to find out more
 
 ## Current Features
 
